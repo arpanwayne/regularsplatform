@@ -59,7 +59,7 @@ test("bugs 4 + 5 + 6: QR join is handled before owner / staff routing; owners ar
 
 test("bug 7: Loopdesk clients open Video Studio through Loopdesk's one login", () => {
   assert.equal(loopdeskVideoStudioUrl(false), null);
-  assert.equal(loopdeskVideoStudioUrl(true, "https://app.loopdeskai.wayneesolutions.com/"), "https://app.loopdeskai.wayneesolutions.com/api/hub/open/video?page=make");
+  assert.equal(loopdeskVideoStudioUrl(true, "https://portal.loopdeskai.com/"), "https://portal.loopdeskai.com/api/hub/open/video?page=make");
   assert.match(read("app/dashboard/offers/page.tsx"), /loopdeskVideoStudioUrl\(!!business\.hubBusinessId\)/);
 });
 

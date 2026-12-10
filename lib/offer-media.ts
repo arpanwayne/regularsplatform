@@ -59,7 +59,7 @@ export function adVideoStudioUrl(brief: string, base = process.env.NEXT_PUBLIC_A
  * is signed in through Loopdesk, so open it through Loopdesk's one-login link
  * (no second password). Others get the plain Video Studio link.
  */
-export function loopdeskVideoStudioUrl(hubLinked: boolean, base = process.env.LOOPDESK_APP_URL || "https://app.loopdeskai.wayneesolutions.com"): string | null {
+export function loopdeskVideoStudioUrl(hubLinked: boolean, base = process.env.LOOPDESK_APP_URL || "https://portal.loopdeskai.com"): string | null {
   if (!hubLinked) return null;
   return `${base.replace(/\/+$/, "")}/api/hub/open/video?page=make`;
 }
