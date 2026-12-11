@@ -96,6 +96,16 @@ export function verifyRazorpaySignature(params: {
 }
 
 /**
+ * A Razorpay order pays for one plan period, once. Only an order that hasn't
+ * been applied yet may be verified: CREATED, or FAILED after an earlier bad
+ * signature. A PAID order is refused, otherwise the same signed payment could
+ * be sent to /api/billing/verify again and again, adding 30 days each time.
+ */
+export function paymentCanBeApplied(status: string): boolean {
+  return status === "CREATED" || status === "FAILED";
+}
+
+/**
  * Recurring billing "lite": there's no saved payment method / UPI Autopay
  * mandate wired in (that needs a live Razorpay Subscriptions setup to build
  * against — see README), so nothing auto-*charges*. What this platform can
