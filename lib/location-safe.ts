@@ -5,7 +5,14 @@
  * Settings page already blanks them; every API answer that returns a Location
  * goes through this too (the inbox, which managers use, returned them).
  */
-export function redactLocation<T extends { whatsappAccessToken?: string | null; instagramAccessToken?: string | null }>(location: T) {
+export function redactLocation<T extends { whatsappAccessToken?: string | null; instagramAccessToken?: string | null }>(
+  location: T,
+): Omit<T, 'whatsappAccessToken' | 'instagramAccessToken'> & {
+  whatsappAccessToken: null;
+  instagramAccessToken: null;
+  hasWhatsappToken: boolean;
+  hasInstagramToken: boolean;
+} {
   return {
     ...location,
     whatsappAccessToken: null,
