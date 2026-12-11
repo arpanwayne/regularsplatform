@@ -1,4 +1,4 @@
-import { marketingConsentFilter } from "@/lib/consent";
+import { marketingConsentFilter, mayMarket } from "@/lib/consent";
 import type { Business, Customer, Location } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logEvent } from "@/lib/logger";
@@ -86,6 +86,10 @@ export async function textBackMissedCall(business: Business, location: Location,
 
 export async function sendReviewRequest(business: Business, location: Location, customer: Customer, now = new Date()) {
   if (!location.googleReviewUrl) return { ok: false as const, status: "NO_REVIEW_LINK" as const };
+  // A review ask is marketing (lib/consent.ts): nothing goes to someone who said NO or
+  // hasn't answered the YES/NO yet, nor past CASL's two years of implied consent in Canada.
+  // The Growth Manager already checked this; the events API and /front-desk/review-request didn't.
+  if (!mayMarket(customer, business.country, now)) return { ok: false as const, status: "NO_CONSENT" as const };
   if (customer.lastReviewRequestAt && now.getTime() - customer.lastReviewRequestAt.getTime() < REVIEW_REQUEST_EVERY_MS) {
     return { ok: false as const, status: "RECENTLY_ASKED" as const };
   }
