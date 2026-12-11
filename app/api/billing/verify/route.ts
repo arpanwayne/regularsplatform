@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getOwnerBusiness } from "@/lib/session";
-import { verifyRazorpaySignature } from "@/lib/billing";
+import { paymentCanBeApplied, verifyRazorpaySignature } from "@/lib/billing";
 import { logEvent } from "@/lib/logger";
 
 const schema = z.object({
@@ -29,6 +29,10 @@ export async function POST(req: NextRequest) {
   if (!payment || payment.businessId !== business.id) {
     return NextResponse.json({ error: "Payment not found" }, { status: 404 });
   }
+  // One payment, one plan period: a payment that was already applied can't be replayed.
+  if (!paymentCanBeApplied(payment.status)) {
+    return NextResponse.json({ error: "This payment was already applied." }, { status: 409 });
+  }
 
   const valid = verifyRazorpaySignature({
     orderId: razorpay_order_id,
@@ -37,7 +41,7 @@ export async function POST(req: NextRequest) {
   });
 
   if (!valid) {
-    await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
+    await prisma.payment.updateMany({ where: { id: payment.id, status: { not: "PAID" } }, data: { status: "FAILED" } });
     await logEvent({
       businessId: business.id,
       source: "BILLING",
@@ -50,16 +54,24 @@ export async function POST(req: NextRequest) {
 
   const now = new Date();
 
-  await prisma.$transaction([
-    prisma.payment.update({
-      where: { id: payment.id },
+  // Claim the payment and extend the plan together. The status check in the
+  // claim makes two requests with the same payment (a double click, a replay)
+  // apply it only once.
+  const applied = await prisma.$transaction(async (tx) => {
+    const claim = await tx.payment.updateMany({
+      where: { id: payment.id, status: { in: ["CREATED", "FAILED"] } },
       data: { status: "PAID", razorpayPaymentId: razorpay_payment_id, paidAt: now },
-    }),
-    prisma.business.update({
+    });
+    if (claim.count !== 1) return false;
+    await tx.business.update({
       where: { id: business.id },
       data: { plan: payment.plan, planExpiresAt: new Date(now.getTime() + PLAN_PERIOD_MS) },
-    }),
-  ]);
+    });
+    return true;
+  });
+  if (!applied) {
+    return NextResponse.json({ error: "This payment was already applied." }, { status: 409 });
+  }
 
   await logEvent({
     businessId: business.id,
