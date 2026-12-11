@@ -5,6 +5,7 @@ import { getCurrentBusiness } from "@/lib/session";
 import { sendCustomerSms } from "@/lib/sms";
 import { canSendWhatsApp, sendCustomerWhatsApp } from "@/lib/whatsapp-send";
 import { sendCustomerInstagram } from "@/lib/instagram";
+import { redactLocation } from "@/lib/location-safe";
 
 async function load(customerId: string) {
   const business = await getCurrentBusiness();
@@ -24,7 +25,8 @@ export async function GET(_req: NextRequest, { params }: { params: { customerId:
     take: 500,
   });
   await prisma.message.updateMany({ where: { customerId: r.customer.id, direction: "INBOUND", readAt: null }, data: { readAt: new Date() } });
-  return NextResponse.json({ customer: r.customer, messages });
+  // Managers use the inbox too: never send the location's access tokens to the browser.
+  return NextResponse.json({ customer: { ...r.customer, location: redactLocation(r.customer.location) }, messages });
 }
 
 const replySchema = z.object({ text: z.string().trim().min(1).max(1000) });

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getOwnerBusiness } from "@/lib/session";
+import { redactLocation } from "@/lib/location-safe";
 
 const createSchema = z.object({
   name: z.string().min(1),
@@ -19,7 +20,7 @@ export async function GET() {
     orderBy: { createdAt: "asc" },
   });
 
-  return NextResponse.json({ locations });
+  return NextResponse.json({ locations: locations.map(redactLocation) });
 }
 
 export async function POST(req: NextRequest) {
@@ -41,5 +42,5 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  return NextResponse.json({ location });
+  return NextResponse.json({ location: redactLocation(location) });
 }

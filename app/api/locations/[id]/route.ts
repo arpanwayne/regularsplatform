@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getOwnerBusiness } from "@/lib/session";
 import { subscribeInstagramWebhooks } from "@/lib/instagram";
 import { verifyWhatsAppNumber } from "@/lib/whatsapp-verify";
+import { redactLocation } from "@/lib/location-safe";
 
 const updateSchema = z.object({
   name: z.string().min(1).optional(),
@@ -91,7 +92,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   // Never send saved tokens back to the browser.
-  return NextResponse.json({ location: { ...updated, whatsappAccessToken: null, instagramAccessToken: null }, instagramWarning });
+  return NextResponse.json({ location: redactLocation(updated), instagramWarning });
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
